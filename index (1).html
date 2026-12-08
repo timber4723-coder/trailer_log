@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trailer Move Log</title>
+<meta name="theme-color" content="#16181b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f3ee,#16181b);--card:light-dark(#fff,#202328);--ink:light-dark(#15171a,#eef0f2);--mute:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d9d7cf,#33373e);--hv:#ffd21f;--hvink:#1a1600;--red:light-dark(#c8102e,#ff5a6e);--sel:light-dark(#15171a,#ffd21f);--selink:light-dark(#ffd21f,#1a1600)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.lab,button{font-family:"Barlow Condensed",Barlow,sans-serif}
+button{font-size:18px;font-weight:600;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:48px;padding:0 14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:3px solid var(--hv);outline-offset:2px}
+input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;min-height:48px;padding:0 12px;width:100%}
+.lab{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:.02em;margin:0 0 6px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,12px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#16181b;color:#eef0f2;border-bottom:6px solid var(--hv)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:end;padding-block:14px}
+.top h1{font-size:34px;line-height:1.05;margin:0;flex:1 1 220px}
+.top h1 small{display:block;font-size:15px;color:#ffd21f;font-weight:600}
+.who{display:flex;gap:8px;flex:1 1 260px}
+.who label{flex:1}.who .lab{color:#9aa0a8}
+.who input{background:#202328;color:#eef0f2;border-color:#3a3f47;min-height:44px}
+.day{display:flex;gap:8px;align-items:center;padding-block:12px}
+.day button{min-width:48px;padding:0}
+.day .d{flex:1;text-align:center;font:700 22px "Barlow Condensed",sans-serif}
+.day .tb{padding:0 12px;font-size:16px}
+</style>
+<header class="top"><div class="wrap">
+  <h1><small>Driver's Activity Log</small>Trailer moves</h1>
+  <div class="who">
+    <label><div class="lab">Driver</div><input id="driver" autocomplete="name" placeholder="Your name"></label>
+    <label style="flex:0 0 90px"><div class="lab">Unit #</div><input id="unit" inputmode="numeric" placeholder="19"></label>
+  </div>
+</div></header>
+<div class="wrap day">
+  <button id="prev" aria-label="Previous day">‹</button>
+  <div class="d" id="dlabel"></div>
+  <button id="next" aria-label="Next day">›</button>
+  <button id="today" class="tb">This shift</button>
+</div>
+<style>
+.miles{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.9fr);gap:8px;margin-bottom:14px}
+.miles input{font-size:20px;font-weight:600}
+.mtot{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:0 12px;min-height:48px;display:flex;align-items:center;font:700 22px "Barlow Condensed",sans-serif;white-space:nowrap}
+.mtot.bad{color:var(--red);font-size:16px}
+</style>
+<div class="wrap miles">
+  <label><div class="lab">Mileage start</div><input id="miS" inputmode="decimal" autocomplete="off" placeholder="Start"></label>
+  <label><div class="lab">Mileage end</div><input id="miE" inputmode="decimal" autocomplete="off" placeholder="End"></label>
+  <div><div class="lab">Driven</div><div class="mtot" id="miT">–</div></div>
+</div>
+
+<style>
+.pad{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px;margin-bottom:16px}
+.pad.edit{border-color:var(--hv);box-shadow:0 0 0 3px color-mix(in srgb,var(--hv) 35%,transparent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chips button{min-height:44px;font-size:17px;padding:0 12px}
+.chips button.on{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.recent button{font-size:16px;font-weight:500}
+.recent b{font-weight:700}
+.mini{min-height:34px;font-size:14px;padding:0 10px;margin-left:8px;vertical-align:middle}
+.chips.ed button{border-style:dashed;color:var(--red);border-color:var(--red)}
+.row3{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin-bottom:14px}
+.row3 input{font-size:20px;font-weight:600;text-transform:uppercase}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.moves button{min-height:60px;font-size:20px;font-weight:700;line-height:1.05;padding:4px}
+.moves button small{display:block;font:500 13px Barlow,sans-serif;color:var(--mute)}
+.moves button:active{background:var(--hv);color:var(--hvink);border-color:var(--hv)}
+.moves .stg{grid-column:span 3;background:var(--hv);color:var(--hvink);border-color:var(--hv)}
+.moves .stg small{color:var(--hvink)}
+.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
+.edbar{display:none;gap:8px;margin-top:10px}.edit .edbar{display:flex}
+.edbar button{flex:1}.edbar .del{color:var(--red);border-color:var(--red)}
+.dock{display:none;margin-top:12px;border-top:2px dashed var(--line);padding-top:12px}.dock.on{display:block}
+.dock .lab{font-size:19px;color:var(--ink)}
+.dg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-height:340px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+.dg button{min-height:58px;font-size:26px;font-weight:700}
+.dg.many{grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dg.many button{min-height:46px;font-size:20px;padding:0}
+.dg.two{grid-template-columns:repeat(2,minmax(0,1fr))}.dg.two button{min-height:70px;font-size:32px}
+.dg button.on{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.edbar2{display:flex;gap:8px;margin-top:8px}.edbar2 button{flex:1}
+.tfield{display:none}.edit .tfield{display:block}
+@media(max-width:420px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row3 .tally{grid-column:span 2}}
+</style>
+<main class="wrap">
+<section class="pad" id="pad" aria-label="Log a move">
+  <div class="lab">Recent trailers</div>
+  <div class="chips recent" id="recent"></div>
+  <div class="lab">Company <button id="coedit" class="mini">Fix list</button></div>
+  <div class="chips" id="cos"></div>
+  <div class="row3">
+    <label><div class="lab">Company</div><input id="co" autocapitalize="characters" autocomplete="off" placeholder="WRHT"></label>
+    <label><div class="lab">TRL #</div><input id="trl" inputmode="numeric" autocapitalize="characters" autocomplete="off" placeholder="22719"></label>
+    <label class="tally"><div class="lab">Tally #</div><input id="tally" inputmode="numeric" autocomplete="off" placeholder="opt."></label>
+  </div>
+  <label class="tfield" style="margin-bottom:12px"><div class="lab">Time</div><input id="time" type="time"></label>
+  <div class="lab" id="mvlab">Tap the move to log it</div>
+  <div class="moves" id="moves"></div>
+  <div class="dock" id="dock"><div class="lab" id="dockq"></div><div class="dg" id="dockg"></div><div class="edbar2"><button id="dockback">Back</button><button id="dockno">No dock</button></div></div>
+  <div class="edbar"><button id="cancel">Cancel</button><button class="del" id="del">Delete move</button></div>
+  <p class="hint" id="hint"></p>
+</section>
+
+<style>
+.tot{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin-bottom:16px}
+.big{background:var(--hv);color:var(--hvink);border-radius:14px;padding:10px 16px;flex:0 0 auto}
+.big b{display:block;font:700 clamp(40px,10vw,52px)/1 "Barlow Condensed",sans-serif}
+.big span{font:600 15px "Barlow Condensed",sans-serif}
+.bars{flex:1 1 240px;display:grid;gap:4px;align-content:center}
+.bar{display:grid;grid-template-columns:6.8em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:14px}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--line)}
+.bar i u{display:block;height:100%;border-radius:6px;background:var(--ink)}
+.bar em{font-style:normal;text-align:right;font-weight:600}
+.empty{color:var(--mute);font-size:15px}
+</style>
+<section class="tot" id="tot" aria-label="Totals"></section>
+
+<style>
+.sheet h2{font-size:24px;margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sheet h2 span{flex:1}
+.sheet h2 button{font-size:16px;min-height:44px}
+.scroll{overflow-x:auto;border:2px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 6px;white-space:nowrap;text-align:center}
+th{font:600 13px "Barlow Condensed",sans-serif;background:color-mix(in srgb,var(--line) 45%,transparent)}
+td.l{text-align:left;font-weight:600}
+td.k{font-weight:700;font-size:16px}
+tbody tr{cursor:pointer}tbody tr:hover{background:color-mix(in srgb,var(--hv) 18%,transparent)}
+tfoot td{font-weight:700}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 40px}
+.tools button{flex:1 1 140px;font-size:17px}
+.toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#16181b;color:#eef0f2;border:2px solid var(--hv);border-radius:12px;padding:8px 8px 8px 16px;display:none;gap:12px;align-items:center;max-width:94vw;z-index:9}
+.toast.on{display:flex}
+.toast button{background:var(--hv);color:var(--hvink);border-color:var(--hv);min-height:44px}
+.note{font-size:13px;color:var(--mute);margin:0 0 8px}
+.hist{display:none;margin-bottom:12px}.hist.on{display:flex;flex-wrap:wrap;gap:6px}
+.hist button{font-size:16px;font-weight:500}
+.tx{display:none;gap:8px}.tx.on{display:grid}
+.txh{display:flex;justify-content:space-between;align-items:center;font:600 17px "Barlow Condensed",sans-serif;color:var(--mute);min-height:40px}
+.tx .it{display:grid;grid-template-columns:2em minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;width:100%;min-height:64px;padding:8px 12px;border-radius:12px}
+.it .n{color:var(--mute);font-size:16px}
+.it .c{font-size:24px;font-weight:700;overflow-wrap:anywhere}.it .c span{font:500 15px Barlow,sans-serif;color:var(--mute);margin-left:8px;white-space:nowrap}
+.it .m{background:var(--hv);color:var(--hvink);font-size:19px;font-weight:700;padding:4px 10px;border-radius:8px;white-space:nowrap}
+.it.done{opacity:.4}.it.done .c{text-decoration:line-through}
+.sheet .mini{margin:0}
+</style>
+<style>
+.notes{margin-bottom:20px}
+.nbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.nbtns button{min-height:54px;font-size:19px}
+.nbtns .call{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.nform{background:var(--card);border:2px solid var(--hv);border-radius:14px;padding:14px;margin-top:10px;display:grid;gap:10px}
+.nform[hidden]{display:none}
+.nform h3{margin:0;font:700 20px "Barlow Condensed",sans-serif}
+textarea{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;resize:vertical}
+.nact{display:flex;gap:8px}.nact button{flex:1}.nact .save{background:var(--hv);color:var(--hvink);border-color:var(--hv)}.nact .del{color:var(--red);border-color:var(--red)}
+.nlist{display:grid;gap:8px;margin-top:10px}
+.ni{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:4px 10px;text-align:left;width:100%;padding:10px 12px;min-height:56px;font:400 16px Barlow,sans-serif;align-items:start}
+.ni .tm{font:700 17px "Barlow Condensed",sans-serif;grid-row:span 3}
+.ni .k{font:700 13px "Barlow Condensed",sans-serif;background:var(--line);border-radius:6px;padding:1px 7px;margin-right:6px}
+.ni.callk .k{background:var(--hv);color:var(--hvink)}
+.ni b{font-weight:600}.ni p{margin:0;color:var(--mute);white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<section class="sheet notes" aria-label="Calls and notes">
+  <h2><span>Calls &amp; notes <span id="nc" style="font-size:16px;color:var(--mute)"></span></span></h2>
+  <div class="nbtns"><button class="call" id="addCall">+ Phone call</button><button id="addNote">+ Note</button></div>
+  <form class="nform" id="nform" hidden>
+    <h3 id="nfh">Phone call</h3>
+    <div id="nfCall" style="display:grid;gap:10px">
+      <div class="chips" id="nDir" style="margin-bottom:0"><button type="button" data-dir="in" style="flex:1">↙ Incoming</button><button type="button" data-dir="out" style="flex:1">↗ Outgoing</button></div>
+      <label><div class="lab" id="nWhoLab">Who called</div><input id="nWho" autocomplete="off" placeholder="Name, dept or number"></label>
+      <div><div class="lab">Reason for call</div><div class="chips" id="nReasons" style="margin-bottom:6px"></div><input id="nWhy" autocomplete="off" placeholder="Reason"></div>
+    </div>
+    <label><div class="lab" id="nTxtLab">Notes</div><textarea id="nTxt" rows="3" placeholder="Details, what you told them, follow-up"></textarea></label>
+    <label style="max-width:180px"><div class="lab">Time</div><input id="nTime" type="time"></label>
+    <div class="nact"><button type="button" id="nCancel">Cancel</button><button type="button" class="del" id="nDel">Delete</button><button type="submit" class="save">Save</button></div>
+  </form>
+  <div class="nlist" id="nlist"></div>
+</section>
+
+<section class="sheet">
+  <h2><span>Activity sheet</span><button id="txbtn">Copy-out list</button><button id="histbtn">Past days</button></h2>
+  <div class="hist" id="hist"></div>
+  <p class="note" id="store">Saved on this phone.</p>
+  <div class="tx" id="tx"></div>
+  <div class="scroll" id="sc"><table id="tbl"></table></div>
+  <div class="tools">
+    <button id="dl">Download CSV</button>
+    <button id="cp">Copy for text/email</button>
+    <button id="bk">Back up all days</button>
+    <button id="rs">Restore backup</button>
+    <input type="file" id="rsf" accept=".json,application/json" hidden>
+  </div>
+</section>
+
+<style>
+.chk{margin-bottom:48px}
+.ck{display:grid;gap:8px}
+.ci{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;width:100%;min-height:58px;padding:8px 12px;font-size:20px}
+.ci small{display:block;font:500 13px Barlow,sans-serif;color:var(--mute)}
+.bx{width:32px;height:32px;border:2px solid var(--ink);border-radius:8px;display:grid;place-items:center;font-size:20px}
+.ci.on .bx{background:var(--hv);border-color:var(--hv);color:var(--hvink)}
+.ci.on .tx2{text-decoration:line-through;color:var(--mute)}
+.rm{color:var(--red);font-size:20px;padding:0 4px}
+.ckadd{gap:8px;margin-top:10px}.ckadd button{flex:0 0 auto}
+.cirow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.cant{min-width:76px;font-size:17px}.cant.on{border-color:var(--mute)}
+.why{grid-column:1/-1}
+.ci.sk .bx{border-color:var(--mute);color:var(--mute)}
+#ckc{font:600 16px "Barlow Condensed",sans-serif;color:var(--mute)}
+</style>
+<section class="sheet chk" aria-label="End of shift checklist">
+  <h2><span>End of shift <span id="ckc"></span></span><button id="ckedit">Edit items</button></h2>
+  <div class="ck" id="ck"></div>
+  <div class="ckadd" id="ckadd" style="display:none"><input id="ckin" placeholder="New item, e.g. Post-trip inspection" autocomplete="off"><button id="ckaddb">Add</button></div>
+</section>
+</main>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+
+<script>
+{
+const MOVES=[["R-J3MT","R → J3","empty"],["R-J1MT","R → J1","empty"],["J1-J3","J1 → J3",""],["J3-J1","J3 → J1",""],["Y-R OCC","Y → R OCC",""],["Y-R DLK","Y → R DLK",""],["R-Y (MT)","R → Y","empty"],["R-OSW(MT)","R → OSW","empty"],["Y-J3 (MT)","Y → J3","empty"],["Y-J1 (MT)","Y → J1","empty"],["J3-Y (LD)","J3 → Y","loaded"],["J1-Y(LD)","J1 → Y","loaded"],["PnQ","PnQ",""]];
+const DEST={"R-J3MT":"J3","R-J1MT":"J1","J1-J3":"J3","J3-J1":"J1","Y-R OCC":"OCC","Y-R DLK":"DLK","Y-J3 (MT)":"J3","Y-J1 (MT)":"J1","R-Y (MT)":"Y","J3-Y (LD)":"Y","J1-Y(LD)":"Y","PnQ":"PNQ"};
+const YARD={A:41,B:41,C:6,D:10,E:28,F:20,G:20,H:20,K:20,L:20};
+const where=m=>{if(!m.dock)return"";const l=DEST[m.mv];return l==="Y"?"spot "+m.dock:l==="PNQ"?m.dock:"dock "+m.dock};
+const rng=(a,b)=>Array.from({length:b-a+1},(_,i)=>String(a+i));
+const DOCKS={J3:rng(2,10),J1:rng(4,7),OCC:rng(1,5),DLK:rng(1,3)};
+const BASE_COS=["BCTO","WRHT","FSDQ","RCAY","OZRK","SDRW","FEEA","UNYI","WHYN","MBDY","RLTO"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ymd=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const parse=s=>{const[y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let mi={s:"",e:""},chk={},ckEd=false,notes=[],nEdit=null,nKind="call",nTimeSet=false,nDir="in";
+const callTag=n=>n.dir==="out"?"CALL OUT":n.dir==="in"?"CALL IN":"CALL";
+const shiftDay=()=>{
+  const d=new Date(),t=ymd(d);if(d.getHours()>=12)return t;
+  const y=new Date(d);y.setDate(y.getDate()-1);const yk=ymd(y);
+  if(d.getHours()<6)return yk;
+  let last=0;try{const l=JSON.parse(localStorage.getItem("tl-day-"+yk))||{};for(const x of[...(l.moves||[]),...(l.notes||[])])last=Math.max(last,x.t||0)}catch(e){}
+  return Date.now()-last<4*36e5?yk:t;
+};
+const stamp=()=>{const now=Date.now(),h=(now-parse(day).getTime())/36e5;if(h>=0&&h<36)return now;const d=parse(day);d.setHours(12,0);return d.getTime()};
+let day=shiftDay(),moves=[],settings={driver:"",unit:"",cos:[],recent:[],hidden:[],check:[],reasons:[]},coEd=false;
+let editId=null,lastAdded=null,toastT=0;
+const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){showToast("Phone storage is full, entry not saved",false)}}};
+const local=ls.get("tl-settings");if(local)Object.assign(settings,local);
+for(const k of["cos","recent","hidden","check","reasons"])if(!Array.isArray(settings[k]))settings[k]=[];
+
+function persistDay(){ls.set("tl-day-"+day,{date:day,moves,miS:mi.s,miE:mi.e,chk,notes})}
+function persistSettings(){ls.set("tl-settings",settings)}
+
+function loadDay(){
+  const l=ls.get("tl-day-"+day);moves=l&&Array.isArray(l.moves)?l.moves.slice():[];mi={s:(l&&l.miS)||"",e:(l&&l.miE)||""};chk=(l&&l.chk&&typeof l.chk==="object")?{...l.chk}:{};notes=l&&Array.isArray(l.notes)?l.notes.map(x=>({...x})):[];renderMoves();render();
+}
+
+/* ---------- rendering ---------- */
+/* most-used moves first, counted across every saved day; only re-sorted on open / day change so buttons don't jump mid-shift */
+function renderMoves(){
+  const n={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("tl-day-")){const v=ls.get(k);for(const m of(v&&v.moves)||[])n[m.mv]=(n[m.mv]||0)+1}}}catch(e){}
+  const order=MOVES.map((m,i)=>i).sort((a,b)=>(n[MOVES[b][0]]||0)-(n[MOVES[a][0]]||0)||a-b);
+  $("moves").innerHTML=order.map(i=>{const[k,lab,sub]=MOVES[i];return`<button data-mv="${i}">${esc(lab)}${sub?`<small>${esc(sub)}</small>`:""}</button>`}).join("");
+}
+function renderChips(){
+  const hid=settings.hidden||[];
+  const cos=[...new Set([...settings.cos,...BASE_COS])].filter(c=>!hid.includes(c)).slice(0,40);
+  const cur=$("co").value.trim().toUpperCase();
+  {const t=$("trl"),bc=cur==="BCTO",want=bc?"text":"numeric";if(t.getAttribute("inputmode")!==want){t.setAttribute("inputmode",want);t.placeholder=bc?"53V627":"22719";if(document.activeElement===t){t.blur();t.focus()}}}
+  $("cos").classList.toggle("ed",coEd);
+  $("coedit").textContent=coEd?"Done":"Fix list";
+  $("cos").innerHTML=cos.map(c=>`<button data-co="${esc(c)}" class="${!coEd&&c===cur?"on":""}">${coEd?"✕ ":""}${esc(c)}</button>`).join("")+(coEd?`<span class="empty" style="flex-basis:100%">Tap a company to remove it. Tap Done when finished.</span>`:"");
+  const r=settings.recent.slice(0,8);
+  $("recent").innerHTML=r.length?r.map((x,i)=>`<button data-rc="${i}"><b>${esc(x.co)}</b> ${esc(x.trl)}</button>`).join(""):`<span class="empty">Trailers you log show up here for one-tap repeat.</span>`;
+}
+function renderTotals(){
+  const c=MOVES.map(([k])=>moves.filter(m=>m.mv===k).length),mx=Math.max(1,...c);
+  const used=MOVES.map((m,i)=>[m,c[i]]).filter(x=>x[1]);
+  $("tot").innerHTML=`<div class="big"><b>${moves.length}</b><span>total moves</span></div><div class="bars">${used.length?used.map(([m,n])=>`<div class="bar"><span>${esc(m[0])}</span><i><u style="width:${n/mx*100}%"></u></i><em>${n}</em></div>`).join(""):`<span class="empty">No moves logged for this day yet.</span>`}</div>`;
+}
+function renderTable(){
+  const rows=moves.slice().sort((a,b)=>a.t-b.t);
+  const head=`<thead><tr><th>Time</th><th>Company</th><th>TRL #</th><th>Tally #</th><th>Dock / spot</th>${MOVES.map(m=>`<th>${esc(m[0])}</th>`).join("")}</tr></thead>`;
+  const body=rows.length?rows.map(r=>`<tr data-id="${esc(r.id)}"><td>${hm(r.t)}</td><td class="l">${esc(r.co)}</td><td class="l">${esc(r.trl)}</td><td>${esc(r.tally)}</td><td class="k">${esc(r.dock||"")}</td>${MOVES.map(m=>`<td class="k">${r.mv===m[0]?"✓":""}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${5+MOVES.length}" class="empty" style="text-align:left">Empty sheet. Log a move above and it lands here.</td></tr>`;
+  const foot=`<tfoot><tr><td colspan="5" style="text-align:left">Total moves: ${moves.length}</td>${MOVES.map(m=>{const n=moves.filter(x=>x.mv===m[0]).length;return`<td>${n||""}</td>`}).join("")}</tr></tfoot>`;
+  $("tbl").innerHTML=head+"<tbody>"+body+"</tbody>"+foot;
+}
+function render(){
+  const d=parse(day),isToday=day===shiftDay();
+  $("dlabel").textContent=(isToday?"This shift · ":"")+d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+  $("today").style.visibility=isToday?"hidden":"visible";
+  renderChips();renderTotals();renderTable();renderTx();renderMiles();renderNotes();
+}
+function milesTxt(){const a=parseFloat(mi.s),b=parseFloat(mi.e);return isFinite(a)&&isFinite(b)?(b>=a?Math.round((b-a)*10)/10+" mi":"check"):""}
+function renderMiles(){
+  for(const[k,id]of[["s","miS"],["e","miE"]]){const el=$(id);if(document.activeElement!==el)el.value=mi[k]}
+  const t=milesTxt(),el=$("miT");el.textContent=t==="check"?"End < start":(t||"–");el.classList.toggle("bad",t==="check");
+}
+let txOn=false;
+function renderTx(){
+  const rows=moves.slice().sort((a,b)=>a.t-b.t),d=rows.filter(r=>r.done).length;
+  $("tx").innerHTML=`<div class="txh"><span>${mi.s||mi.e?`Miles: ${esc(mi.s||"?")} → ${esc(mi.e||"?")}${milesTxt()&&milesTxt()!=="check"?" ("+milesTxt()+")":""}<br>`:""}${rows.length?`${d} of ${rows.length} copied · tap each one as you write it down`:""}</span>${d?`<button class="mini" id="txreset">Reset</button>`:""}</div>`+(rows.length?rows.map((r,i)=>`<button class="it ${r.done?"done":""}" data-tx="${esc(r.id)}"><span class="n">${i+1}</span><span class="c">${esc(r.co)} ${esc(r.trl)}${r.tally?`<span>tally ${esc(r.tally)}</span>`:""}</span><span class="m">${esc(r.mv)}${r.dock?` · ${esc(where(r))}`:""}</span></button>`).join(""):`<span class="empty">Nothing logged this day.</span>`);
+  $("tx").classList.toggle("on",txOn);$("sc").style.display=txOn?"none":"";$("txbtn").textContent=txOn?"Show sheet":"Copy-out list";
+  renderChk();
+}
+
+/* ---------- actions ---------- */
+function rememberTrailer(co,trl){
+  if(co&&!settings.cos.includes(co))settings.cos.unshift(co);
+  settings.cos=settings.cos.slice(0,40);
+  settings.hidden=(settings.hidden||[]).filter(c=>c!==co);
+  if(trl){settings.recent=[{co,trl},...settings.recent.filter(x=>!(x.co===co&&x.trl===trl))].slice(0,12)}
+  persistSettings();
+}
+function hint(t){$("hint").textContent=t}
+let dk={i:0,sec:""};
+function showDock(i,sec){
+  const mv=MOVES[i][0],loc=DEST[mv],cur=editId?(moves.find(x=>x.id===editId)||{}).dock||"":"";
+  const wasOpen=$("dock").classList.contains("on");
+  dk={i,sec:sec||""};let q,items,many=false;
+  if(loc==="Y"&&!sec){q=`${MOVES[i][1]} — which yard section?`;items=Object.keys(YARD).map(k=>`<button data-sec="${k}" class="${cur.split("-")[0]===k?"on":""}">${k}</button>`)}
+  else if(loc==="Y"){q=`Yard section ${sec} — which spot?`;many=YARD[sec]>12;items=rng(1,YARD[sec]).map(n=>{const v=sec+"-"+n;return`<button data-dock="${v}" class="${v===cur?"on":""}">${n}</button>`})}
+  else if(loc==="PNQ"){q="PnQ — P or Q?";items=["P","Q"].map(v=>`<button data-dock="${v}" class="${v===cur?"on":""}">${v}</button>`)}
+  else{q=`${MOVES[i][1]} — which ${loc} dock?`;items=DOCKS[loc].map(d=>`<button data-dock="${d}" class="${d===cur?"on":""}">${d}</button>`)}
+  $("dockq").textContent=q;$("dockg").innerHTML=items.join("");$("dockg").classList.toggle("many",many);$("dockg").classList.toggle("two",loc==="PNQ");
+  $("dockno").textContent=loc==="Y"?"No spot":loc==="PNQ"?"Skip":"No dock";
+  $("dockg").scrollTop=0;$("dock").classList.add("on");
+  if(!wasOpen){try{$("dock").scrollIntoView({block:"nearest"})}catch(e){}}
+}
+function hideDock(){$("dock").classList.remove("on")}
+function logMove(i,dock){
+  const co=$("co").value.trim().toUpperCase(),trl=$("trl").value.trim().toUpperCase(),tally=$("tally").value.trim();
+  if(!trl){hint("Enter the trailer number first.");$("trl").focus();return}
+  const mv=MOVES[i][0];
+  if(dock===undefined&&DEST[mv]){showDock(i);return}
+  hideDock();dock=dock||"";
+  if(editId){
+    const m=moves.find(x=>x.id===editId);
+    if(m){Object.assign(m,{co,trl,tally,mv,dock});const tv=$("time").value;if(tv){const[h,mi]=tv.split(":").map(Number);const d=parse(day);d.setHours(h,mi);m.t=d.getTime()}}
+    persistDay();rememberTrailer(co,trl);endEdit();render();showToast("Move updated",false);return;
+  }
+  let t=stamp();
+  const m={id:uid(),t,co,trl,tally,mv,dock};moves.push(m);lastAdded=m.id;
+  persistDay();rememberTrailer(co,trl);
+  $("trl").value="";$("tally").value="";hint("");render();
+  showToast(`${co} ${trl} → ${mv}${dock?" · "+where({mv,dock}):""}`,true);
+}
+function showToast(t,undo){$("tmsg").textContent=t;$("undo").style.display=undo?"":"none";$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),5000)}
+function startEdit(id){
+  const m=moves.find(x=>x.id===id);if(!m)return;editId=id;
+  $("co").value=m.co;$("trl").value=m.trl;$("tally").value=m.tally||"";$("time").value=hm(m.t);
+  $("pad").classList.add("edit");$("mvlab").textContent="Tap a move to save changes ("+m.mv+" now)";
+  renderChips();$("pad").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function endEdit(){hideDock();editId=null;$("pad").classList.remove("edit");$("mvlab").textContent="Tap the move to log it";$("trl").value="";$("tally").value=""}
+function csv(){
+  const rows=[["Date","Time","Driver","Unit","Company","TRL #","Tally #","Move","Dock/Spot"],...moves.slice().sort((a,b)=>a.t-b.t).map(m=>[day,hm(m.t),settings.driver,settings.unit,m.co,m.trl,m.tally||"",m.mv,m.dock||""])];
+  return rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(",")).join("\n");
+}
+function plain(){return plainBase()+ckText()}
+function ckText(){
+  const n0=moves.length,dn=moves.filter(m=>m.done).length;
+  const all=[["_mi","End mileage entered",!!mi.e],["_cp","All moves copied to paper",n0>0&&dn===n0],["_fuel","Add fuel"],["_def","Add DEF"],...(settings.check||[]).map(x=>[x.id,x.t])];
+  return "\n\nEND OF SHIFT\n"+all.map(([id,t,auto])=>{
+    if(auto!==undefined)return(auto?"[x] ":"[ ] ")+t;
+    const v=chk[id];if(v===true)return"[x] "+t;
+    if(v&&v.skip)return"[-] "+t+" — not done"+(v.why?": "+v.why:"");
+    return"[ ] "+t;
+  }).join("\n");
+}
+function plainBase(){
+  const head=`Driver's Activity Log — ${settings.driver||"(driver)"} · Unit ${settings.unit||"-"} · ${day}`+(mi.s||mi.e?`\nMileage: ${mi.s||"?"} → ${mi.e||"?"}`:"");
+  return head+"\n"+moves.slice().sort((a,b)=>a.t-b.t).map(m=>`${hm(m.t)}  ${m.co} ${m.trl}${m.tally?" (tally "+m.tally+")":""}  ${m.mv}${m.dock?" "+where(m):""}`).join("\n")+`\nTOTAL MOVES: ${moves.length}`+(notes.length?"\n\nCALLS & NOTES\n"+notes.slice().sort((a,b)=>a.t-b.t).map(n=>`${hm(n.t)}  ${n.kind==="call"?callTag(n)+" "+(n.dir==="out"?"to ":"")+(n.who||"")+(n.why?" — "+n.why:""):"NOTE"}${n.txt?"  "+n.txt:""}`).join("\n"):"");
+}
+function dlFile(name,text,type){
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+}
+
+/* ---------- events ---------- */
+$("moves").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(b)logMove(+b.dataset.mv)});
+$("coedit").onclick=()=>{coEd=!coEd;renderChips()};
+$("cos").addEventListener("click",e=>{const b=e.target.closest("[data-co]");if(!b)return;
+  if(coEd){const c=b.dataset.co;settings.cos=settings.cos.filter(x=>x!==c);settings.hidden=[...new Set([...(settings.hidden||[]),c])];settings.recent=settings.recent.filter(x=>x.co!==c);if($("co").value.trim().toUpperCase()===c)$("co").value="";persistSettings();renderChips();showToast(c+" removed",false);return}$("co").value=b.dataset.co;renderChips();$("trl").focus()});
+$("recent").addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!b)return;const r=settings.recent[+b.dataset.rc];$("co").value=r.co;$("trl").value=r.trl;renderChips();hint("Now tap the move.")});
+$("co").addEventListener("input",renderChips);
+$("tbl").addEventListener("click",e=>{const r=e.target.closest("tr[data-id]");if(r)startEdit(r.dataset.id)});
+$("cancel").onclick=endEdit;
+$("dockg").addEventListener("click",e=>{const sb=e.target.closest("[data-sec]");if(sb){showDock(dk.i,sb.dataset.sec);return}const b=e.target.closest("[data-dock]");if(b)logMove(dk.i,b.dataset.dock)});
+$("dockno").onclick=()=>logMove(dk.i,"");
+$("dockback").onclick=()=>{if(dk.sec)showDock(dk.i);else hideDock()};
+function renderNotes(){
+  const rs=notes.slice().sort((a,b)=>a.t-b.t),calls=rs.filter(n=>n.kind==="call").length;
+  $("nc").textContent=rs.length?`· ${calls} call${calls===1?"":"s"}, ${rs.length-calls} note${rs.length-calls===1?"":"s"}`:"";
+  $("nlist").innerHTML=rs.map(n=>`<button class="ni ${n.kind==="call"?"callk":""}" data-n="${esc(n.id)}"><span class="tm">${hm(n.t)}</span><span><span class="k">${n.kind==="call"?callTag(n):"NOTE"}</span>${n.kind==="call"?`<b>${n.dir==="out"?"To ":""}${esc(n.who||(n.dir==="out"?"(who?)":"Unknown caller"))}</b>`:""}</span>${n.why?`<span><b>Reason:</b> ${esc(n.why)}</span>`:""}${n.txt?`<p>${esc(n.txt)}</p>`:""}</button>`).join("");
+  if(!$("nform").hidden&&nKind==="call")renderReasons();
+}
+function renderDir(){for(const b of $("nDir").querySelectorAll("[data-dir]"))b.classList.toggle("on",b.dataset.dir===nDir);$("nWhoLab").textContent=nDir==="out"?"Who I called":"Who called";$("nfh").textContent=(nEdit?"Edit ":"")+(nDir==="out"?"Outgoing call":"Incoming call")}
+$("nDir").addEventListener("click",e=>{const b=e.target.closest("[data-dir]");if(!b)return;nDir=b.dataset.dir;renderDir()});
+function renderReasons(){const cur=$("nWhy").value.trim();$("nReasons").innerHTML=(settings.reasons||[]).slice(0,10).map(x=>`<button type="button" data-rsn="${esc(x)}" class="${x===cur?"on":""}">${esc(x)}</button>`).join("")}
+function openNote(kind,id){
+  const n=id?notes.find(x=>x.id===id):null;nEdit=n?n.id:null;nKind=n?n.kind:kind;
+  $("nfh").textContent=(n?"Edit ":"")+(nKind==="call"?"Phone call":"Note");
+  $("nfCall").style.display=nKind==="call"?"grid":"none";$("nTxtLab").textContent=nKind==="call"?"Notes (optional)":"Note";
+  $("nWho").value=n?n.who||"":"";$("nWhy").value=n?n.why||"":"";$("nTxt").value=n?n.txt||"":"";
+  $("nTime").value=hm(n?n.t:Date.now());nTimeSet=!!n;$("nDel").style.display=n?"":"none";
+  nDir=n&&n.dir==="out"?"out":"in";
+  $("nform").hidden=false;if(nKind==="call"){renderReasons();renderDir()}
+  $("nform").scrollIntoView({behavior:"smooth",block:"start"});(nKind==="call"?$("nWho"):$("nTxt")).focus({preventScroll:true});
+}
+function closeNote(){$("nform").hidden=true;nEdit=null}
+$("addCall").onclick=()=>openNote("call");$("addNote").onclick=()=>openNote("note");
+$("nCancel").onclick=closeNote;
+$("nTime").addEventListener("input",()=>{nTimeSet=true});
+$("nReasons").addEventListener("click",e=>{const b=e.target.closest("[data-rsn]");if(!b)return;$("nWhy").value=b.dataset.rsn;renderReasons()});
+$("nWhy").addEventListener("input",renderReasons);
+$("nlist").addEventListener("click",e=>{const b=e.target.closest("[data-n]");if(b)openNote(null,b.dataset.n)});
+$("nDel").onclick=()=>{notes=notes.filter(x=>x.id!==nEdit);persistDay();closeNote();renderNotes();showToast("Deleted",false)};
+$("nform").addEventListener("submit",e=>{
+  e.preventDefault();
+  const who=$("nWho").value.trim(),why=$("nWhy").value.trim(),txt=$("nTxt").value.trim();
+  if(nKind==="call"?!(who||why||txt):!txt){showToast(nKind==="call"?"Add who called or the reason":"Type a note first",false);return}
+  let t;
+  if(nTimeSet&&$("nTime").value){const[h,m]=$("nTime").value.split(":").map(Number);const d=parse(day);d.setHours(h,m);t=d.getTime()}
+  else if(nEdit){t=notes.find(x=>x.id===nEdit).t}
+  else{t=stamp()}
+  const rec={kind:nKind,dir:nKind==="call"?nDir:"",who:nKind==="call"?who:"",why:nKind==="call"?why:"",txt,t};
+  if(nEdit){Object.assign(notes.find(x=>x.id===nEdit),rec)}else notes.push({id:uid(),...rec});
+  if(nKind==="call"&&why){settings.reasons=[why,...(settings.reasons||[]).filter(x=>x!==why)].slice(0,12);persistSettings()}
+  persistDay();closeNote();renderNotes();showToast(nKind==="call"?(nDir==="out"?"Outgoing call saved":"Incoming call saved"):"Note saved",false);
+});
+function renderChk(){
+  const n0=moves.length,dn=moves.filter(m=>m.done).length;
+  const all=[{id:"_mi",t:"End mileage entered",on:!!mi.e,auto:1},{id:"_cp",t:"All moves copied to paper",on:n0>0&&dn===n0,auto:1},{id:"_fuel",t:"Add fuel",fixed:1},{id:"_def",t:"Add DEF",fixed:1},...(settings.check||[]).map(x=>({id:x.id,t:x.t}))];
+  for(const x of all)if(!x.auto){const v=chk[x.id];x.on=v===true;x.sk=!!(v&&v.skip);x.why=x.sk?(v.why||""):""}
+  $("ckc").textContent=`· ${all.filter(x=>x.on||x.sk).length} of ${all.length}`;
+  $("ck").innerHTML=all.map(x=>{
+    const main=`<button class="ci ${x.on?"on":""} ${x.sk?"sk":""}" data-ck="${esc(x.id)}"><span class="bx">${x.on?"✓":x.sk?"–":""}</span><span class="tx2">${esc(x.t)}${x.auto?"<small>Ticks itself</small>":x.sk?"<small>Couldn't do it</small>":""}</span>${ckEd&&!x.auto&&!x.fixed?'<span class="rm">✕</span>':""}</button>`;
+    if(x.auto)return main;
+    return `<div class="cirow">${main}<button class="cant ${x.sk?"on":""}" data-cant="${esc(x.id)}">${x.sk?"Undo":"Can't"}</button>${x.sk?`<input class="why" data-why="${esc(x.id)}" value="${esc(x.why)}" placeholder="Why? (optional) e.g. pump down" autocomplete="off">`:""}</div>`;
+  }).join("");
+  $("ckadd").style.display=ckEd?"flex":"none";$("ckedit").textContent=ckEd?"Done":"Edit items";
+}
+$("ckedit").onclick=()=>{ckEd=!ckEd;renderChk();if(ckEd)$("ckin").focus()};
+function addCk(){const t=$("ckin").value.trim();if(!t)return;settings.check=[...(settings.check||[]),{id:uid(),t}];$("ckin").value="";persistSettings();renderChk()}
+$("ckaddb").onclick=addCk;$("ckin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCk()}});
+$("ck").addEventListener("click",e=>{
+  const c=e.target.closest("[data-cant]");
+  if(c){const id=c.dataset.cant;if(chk[id]&&chk[id].skip)delete chk[id];else chk[id]={skip:true,why:""};persistDay();renderChk();if(chk[id]){const w=document.querySelector(`[data-why="${id}"]`);if(w)w.focus()}return}
+  const b=e.target.closest("[data-ck]");if(!b)return;const id=b.dataset.ck;
+  if(id==="_mi"){$("miE").focus();$("miE").scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(id==="_cp"){txOn=true;renderTx();$("tx").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(ckEd&&id[0]!=="_"){settings.check=settings.check.filter(x=>x.id!==id);delete chk[id];persistSettings();renderChk();return}
+  if(chk[id]===true)delete chk[id];else chk[id]=true;persistDay();renderChk();
+});
+let wt=0;$("ck").addEventListener("input",e=>{const w=e.target.closest("[data-why]");if(!w)return;const v=chk[w.dataset.why];if(v&&v.skip){v.why=w.value;clearTimeout(wt);wt=setTimeout(persistDay,700)}});
+let mt=0;for(const[k,id]of[["s","miS"],["e","miE"]]){$(id).addEventListener("input",e=>{mi[k]=e.target.value.trim();renderMiles();renderTx();clearTimeout(mt);mt=setTimeout(persistDay,700)})}
+$("txbtn").onclick=()=>{txOn=!txOn;renderTx();if(txOn)$("tx").scrollIntoView({behavior:"smooth",block:"start"})};
+$("tx").addEventListener("click",e=>{
+  if(e.target.closest("#txreset")){moves.forEach(m=>delete m.done);persistDay();renderTx();return}
+  const b=e.target.closest("[data-tx]");if(!b)return;const m=moves.find(x=>x.id===b.dataset.tx);if(!m)return;
+  if(m.done)delete m.done;else m.done=true;persistDay();renderTx();
+});
+$("del").onclick=()=>{moves=moves.filter(x=>x.id!==editId);persistDay();endEdit();render();showToast("Move deleted",false)};
+$("undo").onclick=()=>{if(!lastAdded)return;moves=moves.filter(x=>x.id!==lastAdded);lastAdded=null;persistDay();render();$("toast").classList.remove("on")};
+const shift=n=>{const d=parse(day);d.setDate(d.getDate()+n);day=ymd(d);endEdit();loadDay()};
+$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+$("today").onclick=()=>{day=shiftDay();endEdit();loadDay()};
+let st=0;for(const k of["driver","unit"]){const el=$(k);el.value=settings[k]||"";el.addEventListener("input",()=>{settings[k]=el.value.trim();clearTimeout(st);st=setTimeout(persistSettings,800)})}
+$("cp").onclick=async()=>{try{await navigator.clipboard.writeText(plain());showToast("Copied, paste it into a text or email",false)}catch(e){showToast("Copy was blocked on this device",false)}};
+$("dl").onclick=()=>{dlFile(`trailer-moves-${day}.csv`,csv(),"text/csv");showToast("CSV downloaded",false)};
+$("bk").onclick=()=>{
+  const out={app:"trailer-move-log",saved:new Date().toISOString(),data:{}};
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("tl-"))out.data[k]=ls.get(k)}
+  dlFile(`trailer-log-backup-${ymd(new Date())}.json`,JSON.stringify(out),"application/json");showToast("Backup downloaded",false);
+};
+$("rs").onclick=()=>$("rsf").click();
+$("rsf").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!j||j.app!=="trailer-move-log"||!j.data)throw 0;
+    let n=0;for(const[k,v]of Object.entries(j.data))if(k.startsWith("tl-")){ls.set(k,v);n++}
+    const s=ls.get("tl-settings");if(s)Object.assign(settings,s);$("driver").value=settings.driver||"";$("unit").value=settings.unit||"";
+    loadDay();showToast(`Restored ${n} item${n===1?"":"s"}`,false);
+  }catch(err){showToast("That isn't a Trailer Log backup file",false)}
+};
+$("histbtn").onclick=()=>{
+  const h=$("hist");if(h.classList.toggle("on")===false)return;
+  let days=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("tl-day-")){const v=ls.get(k);days.push([k.slice(7),v&&v.moves?v.moves.length:0])}}}catch(e){}
+  days.sort((a,b)=>a[0]<b[0]?1:-1);days=days.filter(d=>d[1]);
+  h.innerHTML=days.length?days.map(([d,n])=>`<button data-day="${esc(d)}">${esc(parse(d).toLocaleDateString(undefined,{month:"short",day:"numeric"}))} · ${n}</button>`).join(""):`<span class="empty">No past days with moves yet.</span>`;
+};
+$("hist").addEventListener("click",e=>{const b=e.target.closest("[data-day]");if(!b)return;day=b.dataset.day;$("hist").classList.remove("on");endEdit();loadDay()});
+
+loadDay();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+</script>
+</body>
+</html>
