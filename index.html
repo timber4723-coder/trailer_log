@@ -46,6 +46,23 @@ input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border
     <label style="flex:0 0 90px"><div class="lab">Unit #</div><input id="unit" inputmode="numeric" placeholder="19"></label>
   </div>
 </div></header>
+<style>
+.ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;padding-top:12px}
+.ask button{min-height:62px;font-size:23px;background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.ask .ge{background:var(--card);color:var(--ink);border-color:var(--line);font-size:15px;padding:0 10px;line-height:1.1}
+.gform{background:var(--card);border:2px solid var(--hv);border-radius:14px;padding:14px;margin-top:10px;display:grid;gap:10px}
+.gform[hidden]{display:none}
+.gform h3{margin:0;font:700 20px "Barlow Condensed",sans-serif}.gform p{margin:0;font-size:14px;color:var(--mute)}
+</style>
+<div class="wrap">
+  <div class="ask"><button id="askOcc">Need an OCC</button><button id="askDlk">Need a DLK</button><button class="ge" id="grpEdit">Group<br>#s</button></div>
+  <form class="gform" id="gform" hidden>
+    <h3>Group text numbers</h3>
+    <p>Who gets "Need an OCC" / "Need a DLK". One number per line. Saved on this phone only.</p>
+    <textarea id="gnums" rows="4" inputmode="tel" placeholder="251-555-0101&#10;251-555-0102"></textarea>
+    <div class="nact"><button type="button" id="gCancel">Cancel</button><button type="submit" class="save">Save</button></div>
+  </form>
+</div>
 <div class="wrap day">
   <button id="prev" aria-label="Previous day">‹</button>
   <div class="d" id="dlabel"></div>
@@ -807,6 +824,26 @@ $("qin").addEventListener("input",qRender);
 $("qin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("qin").blur()}});
 $("qsave").onclick=qSave;
 $("qtog").onclick=()=>{if($("wiz").hidden){const r=$("qin").value.trim()?qParse($("qin").value.trim()):null;if(r){$("co").value=r.co;$("trl").value=r.trl;renderChips()}openWiz(r&&r.trl?"mv":"co")}else endEdit()};
+
+/* ---------- Need an OCC / DLK group text ---------- */
+let askPending=null;
+const grpNums=()=>(settings.grp||[]).filter(Boolean);
+function sendAsk(msg){
+  const n=grpNums();
+  if(!n.length){askPending=msg;openGrp();showToast("Add the group's numbers first",false);return}
+  location.href="sms:"+n.join(",")+"?body="+encodeURIComponent(msg);
+}
+function openGrp(){$("gnums").value=grpNums().join("\n");$("gform").hidden=false;$("gnums").focus()}
+$("askOcc").onclick=()=>sendAsk("Need an OCC");
+$("askDlk").onclick=()=>sendAsk("Need a DLK");
+$("grpEdit").onclick=()=>{if($("gform").hidden){askPending=null;openGrp()}else $("gform").hidden=true};
+$("gCancel").onclick=()=>{$("gform").hidden=true;askPending=null};
+$("gform").addEventListener("submit",e=>{
+  e.preventDefault();
+  settings.grp=$("gnums").value.split(/[\n,;]+/).map(x=>x.replace(/[^\d+]/g,"")).filter(x=>x.replace(/\D/g,"").length>=7);
+  persistSettings();$("gform").hidden=true;showToast(`Saved ${settings.grp.length} number${settings.grp.length===1?"":"s"}`,false);
+  if(askPending&&settings.grp.length){const m=askPending;askPending=null;sendAsk(m)}
+});
 
 loadDay();step="co";go("co");closeWiz();qRender();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
