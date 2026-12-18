@@ -126,14 +126,6 @@ input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border
 .inrow input{font-size:24px;font-weight:600;text-transform:uppercase;min-height:58px}
 .go{background:var(--hv);color:var(--hvink);border-color:var(--hv);min-height:58px;padding:0 20px;font-size:21px}
 .nav{display:flex;gap:8px;margin-top:12px}.nav button{flex:1}
-.qin{font-size:21px;font-weight:600;text-transform:uppercase;min-height:58px}
-.qprev{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;min-height:40px;align-items:center}
-.qprev span{font:600 18px "Barlow Condensed",sans-serif;padding:6px 12px;border-radius:10px;background:var(--sel);color:var(--selink)}
-.qprev .bad{background:transparent;color:var(--red);border:2px dashed var(--red)}
-.qprev .emp{background:none;color:var(--mute);font:400 15px Barlow,sans-serif;padding:0}
-.qsave{width:100%;margin-top:10px;min-height:58px;font-size:22px}
-.qsave:disabled{opacity:.45}
-.qtog{width:100%;margin-top:12px;background:transparent;border-style:dashed;color:var(--mute)}
 /* the 18-wheeler that drives across between steps */
 #pad{position:relative;overflow:hidden}
 .rig{position:absolute;left:100%;width:170px;height:auto;pointer-events:none;z-index:3;display:none;filter:drop-shadow(0 3px 2px #0004)}
@@ -173,13 +165,6 @@ input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border
       <g class="wh"><circle cx="153" cy="45" r="8"/><path d="M153 39v12" stroke="#9aa0a8"/></g>
     </g>
   </svg>
-  <div id="qe">
-    <h3 class="sth">Quick entry</h3>
-    <input class="qin" id="qin" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="BLVT 93163 Y-R OCC DOCK 1">
-    <div class="qprev" id="qprev"></div>
-    <button class="go qsave" id="qsave" disabled>Save move</button>
-  </div>
-  <div id="wiz" hidden>
   <div class="sum" id="sum"></div>
   <label class="tfield" style="margin-bottom:12px"><div class="lab">Time</div><input id="time" type="time"></label>
   <div class="st" data-st="co">
@@ -205,8 +190,6 @@ input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border
     <div class="inrow"><input id="tally" inputmode="numeric" autocomplete="off" placeholder="Tally #" enterkeyhint="done"><button class="go" id="tallySave">Save</button></div>
     <div class="nav"><button id="tallyBack">‹ Back</button><button id="tallySkip">Skip</button></div>
   </div>
-  </div>
-  <button class="qtog" id="qtog">Step by step ›</button>
   <div class="edbar"><button id="cancel">Cancel edit</button><button class="del" id="del">Delete move</button></div>
   <p class="hint" id="hint"></p>
 </section>
@@ -531,9 +514,9 @@ function startEdit(id){
   const m=moves.find(x=>x.id===id);if(!m)return;editId=id;
   $("co").value=m.co;$("trl").value=m.trl;$("tally").value=m.tally||"";$("time").value=hm(m.t);
   $("pad").classList.add("edit");$("mvlab").textContent="Move (now "+m.mv+")";curMv=null;pend=null;
-  renderChips();openWiz("mv");$("pad").scrollIntoView({behavior:"smooth",block:"start"});
+  renderChips();go("mv");$("pad").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function endEdit(){closeWiz();editId=null;pend=null;curMv=null;dk.sec="";$("pad").classList.remove("edit");$("mvlab").textContent="Move";$("co").value="";$("trl").value="";$("tally").value="";renderChips();go("co")}
+function endEdit(){editId=null;pend=null;curMv=null;dk.sec="";$("pad").classList.remove("edit");$("mvlab").textContent="Move";$("co").value="";$("trl").value="";$("tally").value="";renderChips();go("co")}
 function csv(){
   const rows=[["Date","Time","Driver","Unit","Company","TRL #","Tally #","Move","Dock/Spot"],...moves.slice().sort((a,b)=>a.t-b.t).map(m=>[day,hm(m.t),settings.driver,settings.unit,m.co,m.trl,m.tally||"",m.mv,m.dock||""])];
   return rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(",")).join("\n");
@@ -761,70 +744,6 @@ async function viewPh(id){const u=await phUrl(id);if(!u)return;pvId=id;$("pvImg"
 $("pvClose").onclick=()=>$("pv").classList.remove("on");
 $("pvShare").onclick=async()=>{const b=await idb.get(pvId).catch(()=>null);if(b)shareFiles([new File([b],"trailer-damage.jpg",{type:"image/jpeg"})],"Damaged trailer photo")};
 
-/* ---------- quick entry: "blvt 93163 y-r occ dock 1" ---------- */
-const QMV={"rj3":0,"rj3mt":0,"rj1":1,"rj1mt":1,"j1j3":2,"j3j1":3,"yrocc":4,"yocc":4,"yrdlk":5,"ydlk":5,"ry":6,"rymt":6,"rosw":7,"roswmt":7,"yj3":8,"yj3mt":8,"yj1":9,"yj1mt":9,"j3y":10,"j3yld":10,"j1y":11,"j1yld":11,"ypnq":12,"pnq":12,"staged":13,"stg":13};
-const QNUM={zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,for:4,to:2,too:2};
-const RESERVED=new Set(["dock","spot","tally","staged","stg","pnq","mt","ld","p","q"]);
-const cmp=t=>t.replace(/[^a-z0-9]/g,"");
-function qParse(raw){
-  const r={co:"",trl:"",mv:null,dock:"",tally:"",bad:[]};
-  let t=raw.toLowerCase().replace(/→/g,"-").replace(/\s*-\s*/g,"-").split(/\s+/).filter(Boolean).map(w=>QNUM[w]!==undefined?String(QNUM[w]):w);
-  let i=0;
-  if(t[i]&&/^[a-z]{2,6}$/.test(t[i])&&!RESERVED.has(t[i])&&!(cmp(t[i]) in QMV)&&!/^rs\d$/.test(t[i]))r.co=t[i++].toUpperCase();
-  if(t[i]&&/\d/.test(t[i])&&!/^rs\d$/.test(t[i])&&!(cmp(t[i]) in QMV))r.trl=t[i++].toUpperCase().replace(/[^A-Z0-9]/g,"");
-  // move: longest run of up to 3 words that spells a move
-  for(let k=Math.min(3,t.length-i);k>=1&&r.mv===null;k--){const c=cmp(t.slice(i,i+k).join(""));if(c in QMV){r.mv=QMV[c];i+=k}}
-  if(r.mv===null&&t[i]&&/^rs[1-5]$/.test(t[i])){r.mv=13;r.dock=t[i++].toUpperCase()}
-  const loc=()=>r.mv===null?null:DEST[MOVES[r.mv][0]];
-  for(;i<t.length;i++){
-    const w=t[i],L=loc();
-    if(w==="mt"||w==="ld"||w==="spot")continue;
-    if(w==="tally"){const n=t[i+1];if(n&&/^\d+$/.test(n)){i++;if(r.mv!==null&&TALLY_MV.includes(MOVES[r.mv][0]))r.tally=n;else r.bad.push("tally only on J3/J1 → Y")}else r.bad.push("tally #?");continue}
-    if(w==="dock"||/^\d+$/.test(w)){const n=w==="dock"?t[++i]:w;
-      if(!n||!/^\d+$/.test(n)){r.bad.push("dock #?");continue}
-      if(L&&DOCKS[L]){if(DOCKS[L].includes(n))r.dock=n;else r.bad.push(`dock ${n} isn't a ${L} dock`)}
-      else if(r.mv===null)r.bad.push(`dock ${n}: no move`);else r.bad.push(`${MOVES[r.mv][1]} has no dock`);continue}
-    const sp=w.match(/^([a-z]+)-?(\d+)$/);
-    if(sp&&YARD[sp[1].toUpperCase()]!==undefined){const S=sp[1].toUpperCase(),n=+sp[2];
-      if(L!=="Y")r.bad.push(`${S}${n}: not a yard move`);else if(n<1||n>YARD[S])r.bad.push(`${S} only goes to ${YARD[S]}`);else r.dock=S+"-"+n;continue}
-    if(/^rs[1-5]$/.test(w)){if(r.mv===13)r.dock=w.toUpperCase();else r.bad.push(w.toUpperCase()+" is staged");continue}
-    if(w==="p"||w==="q"){if(L==="PNQ"||L==="STG")r.dock=w.toUpperCase();else r.bad.push(w.toUpperCase()+": y-pnq or staged?");continue}
-    r.bad.push(w.toUpperCase()+"?");
-  }
-  return r;
-}
-function qRender(){
-  const raw=$("qin").value.trim(),r=raw?qParse(raw):null,box=$("qprev");
-  if(!r){box.innerHTML=`<span class="emp">Company, trailer #, move, then dock / spot / tally</span>`;$("qsave").disabled=true;return}
-  const c=[];
-  if(r.co)c.push(esc(r.co));
-  c.push(r.trl?esc(r.trl):`<b class="bad">trailer #?</b>`);
-  c.push(r.mv!==null?esc(MOVES[r.mv][1]):`<b class="bad">move?</b>`);
-  if(r.dock)c.push(esc(where({mv:MOVES[r.mv][0],dock:r.dock})));
-  if(r.tally)c.push("tally "+esc(r.tally));
-  for(const b of r.bad)c.push(`<b class="bad">${esc(b)}</b>`);
-  box.innerHTML=c.map(x=>x.startsWith("<b")?x.replace(/^<b/,"<span").replace(/b>$/,"span>"):`<span>${x}</span>`).join("");
-  const ok=r.trl&&r.mv!==null&&!r.bad.length;
-  $("qsave").disabled=false;$("qsave").textContent=ok?"Save move":"Fix in step by step ›";
-}
-function qSave(){
-  const r=qParse($("qin").value.trim());
-  $("co").value=r.co;$("trl").value=r.trl;$("tally").value=r.tally;renderChips();
-  if(r.trl&&r.mv!==null&&!r.bad.length){
-    commit(r.mv,r.dock,r.tally);$("qin").value="";qRender();drive($("qe"),"drvL");$("qin").focus();return;
-  }
-  // couldn't read it all: open the walk-through at the first missing piece, filled in with what it did get
-  openWiz(!r.trl?"trl":r.mv===null?"mv":"mv");
-  if(r.trl&&r.mv!==null){curMv=r.mv;if(DEST[MOVES[r.mv][0]]){showDock(r.mv);go("dock")}}
-  hint("Couldn't read: "+(r.bad.join(", ")||(!r.trl?"trailer #":"move")));
-}
-function openWiz(st){$("wiz").hidden=false;$("qe").hidden=true;$("qtog").textContent="‹ Quick entry";go(st)}
-function closeWiz(){$("wiz").hidden=true;$("qe").hidden=false;$("qtog").textContent="Step by step ›"}
-$("qin").addEventListener("input",qRender);
-$("qin").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("qin").blur()}});
-$("qsave").onclick=qSave;
-$("qtog").onclick=()=>{if($("wiz").hidden){const r=$("qin").value.trim()?qParse($("qin").value.trim()):null;if(r){$("co").value=r.co;$("trl").value=r.trl;renderChips()}openWiz(r&&r.trl?"mv":"co")}else endEdit()};
-
 /* ---------- Need an OCC / DLK group text ---------- */
 let askPending=null;
 const grpNums=()=>(settings.grp||[]).filter(Boolean);
@@ -844,8 +763,7 @@ $("gform").addEventListener("submit",e=>{
   persistSettings();$("gform").hidden=true;showToast(`Saved ${settings.grp.length} number${settings.grp.length===1?"":"s"}`,false);
   if(askPending&&settings.grp.length){const m=askPending;askPending=null;sendAsk(m)}
 });
-
-loadDay();step="co";go("co");closeWiz();qRender();
+loadDay();step="co";go("co");
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
