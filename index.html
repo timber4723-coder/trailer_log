@@ -98,21 +98,82 @@ input{font:16px Barlow,sans-serif;background:var(--card);color:var(--ink);border
 @media(max-width:420px){.row3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.row3 .tally{grid-column:span 2}}
 </style>
 <main class="wrap">
+<style>
+.st{display:none}.st.on{display:block}
+.st.dock{margin-top:0;border-top:0;padding-top:0}
+.sth{font:700 26px/1.1 "Barlow Condensed",sans-serif;margin:0 0 12px}.sth small{font:600 15px Barlow,sans-serif;color:var(--mute);margin-left:6px}
+.sum{display:flex;flex-wrap:wrap;gap:6px}.sum:not(:empty){margin-bottom:14px;padding-bottom:12px;border-bottom:2px dashed var(--line)}
+.sum button{min-height:40px;font-size:18px;padding:0 12px;background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.sum .rst{background:transparent;color:var(--mute);border-color:var(--line);font-size:15px}
+.inrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.inrow input{font-size:24px;font-weight:600;text-transform:uppercase;min-height:58px}
+.go{background:var(--hv);color:var(--hvink);border-color:var(--hv);min-height:58px;padding:0 20px;font-size:21px}
+.nav{display:flex;gap:8px;margin-top:12px}.nav button{flex:1}
+/* the 18-wheeler that drives across between steps */
+#pad{position:relative;overflow:hidden}
+.rig{position:absolute;left:100%;width:170px;height:auto;pointer-events:none;z-index:3;display:none;filter:drop-shadow(0 3px 2px #0004)}
+.rig.drvL,.rig.drvR{display:block}
+.rig.drvL{animation:driveL 1.12s cubic-bezier(.45,.05,.55,.95) forwards}
+.rig.drvR{animation:driveR 1.12s cubic-bezier(.45,.05,.55,.95) forwards;transform:scaleX(-1)}
+@keyframes driveL{from{left:100%}to{left:-190px}}
+@keyframes driveR{from{left:-190px}to{left:100%}}
+.rig .bod{animation:bump .16s ease-in-out infinite alternate}
+@keyframes bump{to{transform:translateY(-1.2px)}}
+.rig .wh{transform-box:fill-box;transform-origin:center;animation:spin .28s linear infinite}
+@keyframes spin{to{transform:rotate(-360deg)}}
+.rig .puff{animation:puff .3s ease-out infinite}
+@keyframes puff{from{opacity:.55;transform:translate(0,0) scale(.6)}to{opacity:0;transform:translate(10px,-6px) scale(1.5)}}
+.st.in{animation:stIn .65s ease-out .3s both}.st.inB{animation:stInB .65s ease-out .3s both}
+@keyframes stIn{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+@keyframes stInB{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:none}}
+</style>
 <section class="pad" id="pad" aria-label="Log a move">
-  <div class="lab">Recent trailers</div>
-  <div class="chips recent" id="recent"></div>
-  <div class="lab">Company <button id="coedit" class="mini">Fix list</button></div>
-  <div class="chips" id="cos"></div>
-  <div class="row3">
-    <label><div class="lab">Company</div><input id="co" autocapitalize="characters" autocomplete="off" placeholder="WRHT"></label>
-    <label><div class="lab">TRL #</div><input id="trl" inputmode="numeric" autocapitalize="characters" autocomplete="off" placeholder="22719"></label>
-    <label class="tally"><div class="lab">Tally #</div><input id="tally" inputmode="numeric" autocomplete="off" placeholder="opt."></label>
-  </div>
+  <svg class="rig" id="rig" viewBox="0 0 170 56" aria-hidden="true">
+    <g class="bod">
+      <circle class="puff" cx="47" cy="4" r="3" fill="#9aa0a8"/>
+      <rect x="52" y="6" width="114" height="34" rx="3" fill="#eef0f2" stroke="#5d6168" stroke-width="1.5"/>
+      <rect x="52" y="32" width="114" height="4" fill="#ffd21f"/>
+      <rect x="44" y="4" width="3" height="14" rx="1" fill="#5d6168"/>
+      <rect x="20" y="10" width="30" height="30" rx="4" fill="#ffd21f"/>
+      <rect x="5" y="22" width="20" height="18" rx="4" fill="#ffd21f"/>
+      <rect x="23" y="14" width="13" height="11" rx="2" fill="#16181b"/>
+      <rect x="2" y="36" width="7" height="5" rx="1" fill="#5d6168"/>
+      <rect x="4" y="25" width="3" height="5" rx="1" fill="#fff6c4"/>
+      <rect x="48" y="38" width="8" height="3" fill="#5d6168"/>
+    </g>
+    <g fill="#16181b" stroke="#eef0f2" stroke-width="2">
+      <g class="wh"><circle cx="15" cy="45" r="8"/><path d="M15 39v12" stroke="#9aa0a8"/></g>
+      <g class="wh"><circle cx="40" cy="45" r="8"/><path d="M40 39v12" stroke="#9aa0a8"/></g>
+      <g class="wh"><circle cx="134" cy="45" r="8"/><path d="M134 39v12" stroke="#9aa0a8"/></g>
+      <g class="wh"><circle cx="153" cy="45" r="8"/><path d="M153 39v12" stroke="#9aa0a8"/></g>
+    </g>
+  </svg>
+  <div class="sum" id="sum"></div>
   <label class="tfield" style="margin-bottom:12px"><div class="lab">Time</div><input id="time" type="time"></label>
-  <div class="lab" id="mvlab">Tap the move to log it</div>
-  <div class="moves" id="moves"></div>
-  <div class="dock" id="dock"><div class="lab" id="dockq"></div><div class="dg" id="dockg"></div><div class="edbar2"><button id="dockback">Back</button><button id="dockno">No dock</button></div></div>
-  <div class="edbar"><button id="cancel">Cancel</button><button class="del" id="del">Delete move</button></div>
+  <div class="st" data-st="co">
+    <h3 class="sth">Company</h3>
+    <div id="recentw"><div class="lab">Recent trailers · tap to skip ahead</div><div class="chips recent" id="recent"></div></div>
+    <div class="lab">Pick a company <button id="coedit" class="mini">Fix list</button></div>
+    <div class="chips" id="cos"></div>
+    <div class="inrow"><input id="co" autocapitalize="characters" autocomplete="off" placeholder="Or type one" enterkeyhint="next"><button class="go" id="coNext">Next ›</button></div>
+  </div>
+  <div class="st" data-st="trl">
+    <h3 class="sth">Trailer #</h3>
+    <div class="inrow"><input id="trl" inputmode="numeric" autocapitalize="characters" autocomplete="off" placeholder="22719" enterkeyhint="next"><button class="go" id="trlNext">Next ›</button></div>
+    <div class="nav"><button id="trlBack">‹ Back</button></div>
+  </div>
+  <div class="st" data-st="mv">
+    <h3 class="sth" id="mvlab">Move</h3>
+    <div class="moves" id="moves"></div>
+    <div class="nav"><button id="mvBack">‹ Back</button></div>
+  </div>
+  <div class="st dock" data-st="dock" id="dock"><h3 class="sth" id="dockq"></h3><div class="dg" id="dockg"></div><div class="edbar2"><button id="dockback">‹ Back</button><button id="dockno">No dock</button></div></div>
+  <div class="st" data-st="tally">
+    <h3 class="sth">Tally #<small>optional</small></h3>
+    <div class="inrow"><input id="tally" inputmode="numeric" autocomplete="off" placeholder="Tally #" enterkeyhint="done"><button class="go" id="tallySave">Save</button></div>
+    <div class="nav"><button id="tallyBack">‹ Back</button><button id="tallySkip">Skip</button></div>
+  </div>
+  <div class="edbar"><button id="cancel">Cancel edit</button><button class="del" id="del">Delete move</button></div>
   <p class="hint" id="hint"></p>
 </section>
 
@@ -380,33 +441,65 @@ function showDock(i,sec){
   $("dockno").textContent=loc==="Y"?"No spot":loc==="PNQ"||loc==="STG"?"Skip":"No dock";
   $("dockg").scrollTop=0;$("dock").classList.add("on");
   if(!wasOpen){try{$("dock").scrollIntoView({block:"nearest"})}catch(e){}}
+  renderSum();
 }
 function hideDock(){$("dock").classList.remove("on")}
+const TALLY_MV=["J3-Y (LD)","J1-Y(LD)"];
+let step="",pend=null,curMv=null;
+const ORDER=["co","trl","mv","dock","tally"],calm=matchMedia("(prefers-reduced-motion: reduce)");let backNav=false;
+function drive(el,dir){
+  if(calm.matches)return;
+  const r=$("rig");r.style.top=Math.max(0,el.offsetTop-10)+"px";r.setAttribute("class","rig");void r.getBoundingClientRect();r.setAttribute("class","rig "+dir);
+  r.onanimationend=e=>{if(e.target===r)r.setAttribute("class","rig")};
+  el.classList.remove("in","inB");void el.offsetWidth;el.classList.add(dir==="drvL"?"in":"inB");
+  el.addEventListener("animationend",()=>el.classList.remove("in","inB"),{once:true});
+}
+function back(st){backNav=true;go(st)}
+function go(st){
+  const prev=step,dir=backNav?"drvR":"drvL";backNav=false;
+  step=st;document.querySelectorAll("#pad .st").forEach(e=>e.classList.toggle("on",e.dataset.st===st));
+  if(st!=="dock")$("dock").classList.remove("on");
+  if(prev!==st){const el=document.querySelector(`#pad .st[data-st="${st}"]`);if(el)drive(el,dir)}
+  hint("");$("recentw").style.display=settings.recent.length&&!editId?"":"none";renderSum();
+  if(st==="trl"||st==="tally"){const el=$(st);el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}
+  try{$("pad").scrollIntoView({block:"nearest"})}catch(e){}
+}
+function renderSum(){
+  const co=$("co").value.trim().toUpperCase(),trl=$("trl").value.trim().toUpperCase(),it=[];
+  if(co&&step!=="co")it.push(["co",co]);
+  if(trl&&step!=="co"&&step!=="trl")it.push(["trl",trl]);
+  if(curMv!==null&&(step==="dock"||step==="tally"))it.push(["mv",MOVES[curMv][1]]);
+  if(step==="dock"&&dk.sec)it.push(["dock","Section "+dk.sec]);
+  if(step==="tally"&&pend&&pend.dock)it.push(["dock",where({mv:MOVES[pend.i][0],dock:pend.dock})]);
+  $("sum").innerHTML=it.map(([g,v])=>`<button data-go="${g}">${esc(v)}</button>`).join("")+(it.length&&!editId?`<button class="rst" data-go="reset">✕ Start over</button>`:"");
+}
 function logMove(i,dock){
-  const co=$("co").value.trim().toUpperCase(),trl=$("trl").value.trim().toUpperCase(),tally=$("tally").value.trim();
-  if(!trl){hint("Enter the trailer number first.");$("trl").focus();return}
-  const mv=MOVES[i][0];
-  if(dock===undefined&&DEST[mv]){showDock(i);return}
-  hideDock();dock=dock||"";
+  const mv=MOVES[i][0];curMv=i;
+  if(dock===undefined&&DEST[mv]){showDock(i);go("dock");return}
+  dock=dock||"";
+  if(TALLY_MV.includes(mv)){pend={i,dock};go("tally");return}
+  commit(i,dock,"");
+}
+function commit(i,dock,tally){
+  const co=$("co").value.trim().toUpperCase(),trl=$("trl").value.trim().toUpperCase(),mv=MOVES[i][0];
+  if(!trl){go("trl");hint("Enter the trailer number first.");return}
   if(editId){
     const m=moves.find(x=>x.id===editId);
     if(m){Object.assign(m,{co,trl,tally,mv,dock});const tv=$("time").value;if(tv){const[h,mi]=tv.split(":").map(Number);const d=parse(day);d.setHours(h,mi);m.t=d.getTime()}}
     persistDay();rememberTrailer(co,trl);endEdit();render();showToast("Move updated",false);return;
   }
-  let t=stamp();
-  const m={id:uid(),t,co,trl,tally,mv,dock};moves.push(m);lastAdded=m.id;
-  persistDay();rememberTrailer(co,trl);
-  $("trl").value="";$("tally").value="";hint("");render();
-  showToast(`${co} ${trl} → ${mv}${dock?" · "+where({mv,dock}):""}`,true);
+  const m={id:uid(),t:stamp(),co,trl,tally,mv,dock};moves.push(m);lastAdded=m.id;
+  persistDay();rememberTrailer(co,trl);endEdit();render();
+  showToast(`${co} ${trl} → ${mv}${dock?" · "+where({mv,dock}):""}${tally?" · tally "+tally:""}`,true);
 }
 function showToast(t,undo){$("tmsg").textContent=t;$("undo").style.display=undo?"":"none";$("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),5000)}
 function startEdit(id){
   const m=moves.find(x=>x.id===id);if(!m)return;editId=id;
   $("co").value=m.co;$("trl").value=m.trl;$("tally").value=m.tally||"";$("time").value=hm(m.t);
-  $("pad").classList.add("edit");$("mvlab").textContent="Tap a move to save changes ("+m.mv+" now)";
-  renderChips();$("pad").scrollIntoView({behavior:"smooth",block:"start"});
+  $("pad").classList.add("edit");$("mvlab").textContent="Move (now "+m.mv+")";curMv=null;pend=null;
+  renderChips();go("mv");$("pad").scrollIntoView({behavior:"smooth",block:"start"});
 }
-function endEdit(){hideDock();editId=null;$("pad").classList.remove("edit");$("mvlab").textContent="Tap the move to log it";$("trl").value="";$("tally").value=""}
+function endEdit(){editId=null;pend=null;curMv=null;dk.sec="";$("pad").classList.remove("edit");$("mvlab").textContent="Move";$("co").value="";$("trl").value="";$("tally").value="";renderChips();go("co")}
 function csv(){
   const rows=[["Date","Time","Driver","Unit","Company","TRL #","Tally #","Move","Dock/Spot"],...moves.slice().sort((a,b)=>a.t-b.t).map(m=>[day,hm(m.t),settings.driver,settings.unit,m.co,m.trl,m.tally||"",m.mv,m.dock||""])];
   return rows.map(r=>r.map(v=>/[",\n]/.test(v)?'"'+String(v).replace(/"/g,'""')+'"':v).join(",")).join("\n");
@@ -435,14 +528,27 @@ function dlFile(name,text,type){
 $("moves").addEventListener("click",e=>{const b=e.target.closest("[data-mv]");if(b)logMove(+b.dataset.mv)});
 $("coedit").onclick=()=>{coEd=!coEd;renderChips()};
 $("cos").addEventListener("click",e=>{const b=e.target.closest("[data-co]");if(!b)return;
-  if(coEd){const c=b.dataset.co;settings.cos=settings.cos.filter(x=>x!==c);settings.hidden=[...new Set([...(settings.hidden||[]),c])];settings.recent=settings.recent.filter(x=>x.co!==c);if($("co").value.trim().toUpperCase()===c)$("co").value="";persistSettings();renderChips();showToast(c+" removed",false);return}$("co").value=b.dataset.co;renderChips();$("trl").focus()});
-$("recent").addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!b)return;const r=settings.recent[+b.dataset.rc];$("co").value=r.co;$("trl").value=r.trl;renderChips();hint("Now tap the move.")});
+  if(coEd){const c=b.dataset.co;settings.cos=settings.cos.filter(x=>x!==c);settings.hidden=[...new Set([...(settings.hidden||[]),c])];settings.recent=settings.recent.filter(x=>x.co!==c);if($("co").value.trim().toUpperCase()===c)$("co").value="";persistSettings();renderChips();showToast(c+" removed",false);return}$("co").value=b.dataset.co;renderChips();go("trl")});
+$("recent").addEventListener("click",e=>{const b=e.target.closest("[data-rc]");if(!b)return;const r=settings.recent[+b.dataset.rc];$("co").value=r.co;$("trl").value=r.trl;renderChips();go("mv")});
 $("co").addEventListener("input",renderChips);
 $("tbl").addEventListener("click",e=>{const r=e.target.closest("tr[data-id]");if(r)startEdit(r.dataset.id)});
 $("cancel").onclick=endEdit;
 $("dockg").addEventListener("click",e=>{const sb=e.target.closest("[data-sec]");if(sb){showDock(dk.i,sb.dataset.sec);return}const b=e.target.closest("[data-dock]");if(b)logMove(dk.i,b.dataset.dock)});
 $("dockno").onclick=()=>logMove(dk.i,"");
-$("dockback").onclick=()=>{if(dk.sec)showDock(dk.i);else hideDock()};
+$("dockback").onclick=()=>{if(dk.sec)showDock(dk.i);else back("mv")};
+$("coNext").onclick=()=>go("trl");
+$("co").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();go("trl")}});
+const trlNext=()=>{if(!$("trl").value.trim()){hint("Enter the trailer number first.");$("trl").focus();return}go("mv")};
+$("trlNext").onclick=trlNext;$("trl").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();trlNext()}});
+$("trlBack").onclick=()=>back("co");$("mvBack").onclick=()=>back("trl");
+const tallyDone=skip=>{if(!pend)return go("mv");if(skip)$("tally").value="";commit(pend.i,pend.dock,$("tally").value.trim())};
+$("tallySave").onclick=()=>tallyDone(false);$("tallySkip").onclick=()=>tallyDone(true);
+$("tally").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tallyDone(false)}});
+$("tallyBack").onclick=()=>{if(pend&&DEST[MOVES[pend.i][0]]){showDock(pend.i);back("dock")}else back("mv")};
+$("sum").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b)return;const g=b.dataset.go;
+  if(g==="reset")return endEdit();
+  if(g==="dock"){showDock(curMv);back("dock");return}
+  back(g)});
 function renderNotes(){
   const rs=notes.slice().sort((a,b)=>a.t-b.t),calls=rs.filter(n=>n.kind==="call").length;
   $("nc").textContent=rs.length?`· ${calls} call${calls===1?"":"s"}, ${rs.length-calls} note${rs.length-calls===1?"":"s"}`:"";
@@ -621,7 +727,7 @@ async function viewPh(id){const u=await phUrl(id);if(!u)return;pvId=id;$("pvImg"
 $("pvClose").onclick=()=>$("pv").classList.remove("on");
 $("pvShare").onclick=async()=>{const b=await idb.get(pvId).catch(()=>null);if(b)shareFiles([new File([b],"trailer-damage.jpg",{type:"image/jpeg"})],"Damaged trailer photo")};
 
-loadDay();
+loadDay();step="co";go("co");
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 }
