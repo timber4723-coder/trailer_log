@@ -395,7 +395,7 @@ function renderMoves(){
 }
 function renderChips(){
   const hid=settings.hidden||[];
-  const cos=[...new Set([...settings.cos,...BASE_COS])].filter(c=>!hid.includes(c)).slice(0,40);
+  const cos=[...new Set([...settings.cos,...BASE_COS])].filter(c=>!hid.includes(c)).slice(0,40).sort();
   const cur=$("co").value.trim().toUpperCase();
   {const t=$("trl"),bc=cur==="BCTO",want=bc?"text":"numeric";if(t.getAttribute("inputmode")!==want){t.setAttribute("inputmode",want);t.placeholder=bc?"53V627":"22719";if(document.activeElement===t){t.blur();t.focus()}}}
   $("cos").classList.toggle("ed",coEd);
